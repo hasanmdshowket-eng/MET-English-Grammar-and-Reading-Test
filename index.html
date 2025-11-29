@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MET Reading & Grammar Answer Sheet</title>
+    <!-- External Libraries for Docx Generation -->
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        :root {
+            /* Vivid Color Palette */
+            --primary: #6200ea; /* Deep Purple */
+            --primary-light: #b388ff;
+            --accent: #ffab00; /* Amber */
+            --success: #00c853; /* Green */
+            --error: #d50000; /* Red */
+            --bg-body: #f3f4f6;
+            --bg-paper: #ffffff;
+            --text-main: #212121;
+            --text-muted: #757575;
+            --bubble-size: 32px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: var(--bg-body);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Main Paper Sheet container */
+        .sheet-container {
+            background: var(--bg-paper);
+            width: 100%;
+            max-width: 1000px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-radius: 8px;
+            overflow: hidden;
+            border-top: 8px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Section */
+        header {
+            padding: 30px 40px;
+            border-bottom: 2px solid #eee;
+            text-align: center;
+            background: linear-gradient(to right, #fff, #f9f9ff, #fff);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        h2 {
+            margin: 5px 0 0;
+            font-weight: normal;
+            font-style: italic;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        /* Student Info Section */
+        .info-panel {
+            padding: 20px 40px;
+            background: #fafafa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-wrapper label {
+            font-weight: bold;
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+
+        .input-wrapper input {
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 250px;
+            transition: border-color 0.3s;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(98, 0, 234, 0.1);
+        }
+
+        /* Test Content Layout */
+        .test-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Two columns for desktop */
+            gap: 40px;
+            padding: 40px;
+        }
+
+        .section-block {
+            background: #fff;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Question Grid */
+        .questions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .question-row {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .question-row:hover {
+            background-color: #f5f0ff;
+        }
+
+        .q-number {
+            width: 40px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #444;
+        }
+
+        .bubble-group {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            justify-content: flex-start;
+        }
+
+        /* OMR Bubble Styling */
+        .bubble-label {
+            position: relative;
+            cursor: pointer;
+            width: var(--bubble-size);
+            height: var(--bubble-size);
+            border-radius: 50%;
+            border: 2px solid #bbb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #777;
+            user-select: none;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .bubble-label:hover {
+            border-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        /* Hide radio inputs */
+        input[type="radio"] {
+            display: none;
+        }
+
+        /* Checked state mimics pencil fill */
+        input[type="radio"]:checked + .bubble-label {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: inset 0 0 0 2px white, inset 0 0 0 4px var(--primary);
+        }
+
+        /* Disabled state (after grading) */
+        input[type="radio"]:disabled + .bubble-label {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        /* Grading Styles - Dynamically Applied */
+        
+        /* User was correct: Turn bubble green */
+        .graded .is-correct input:checked + .bubble-label {
+            background-color: var(--success);
+            border-color: var(--success);
+            box-shadow: none;
+        }
+
+        /* User was wrong: Turn selected bubble red */
+        .graded .is-wrong input:checked + .bubble-label {
+            background-color: var(--error);
+            border-color: var(--error);
+            box-shadow: none;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Show correct answer if user missed it: Green Ring */
+        .graded .should-be-correct {
+            border: 3px solid var(--success) !important;
+            color: var(--success) !important;
+            font-weight: 900;
+        }
+
+        /* Feedback Icons */
+        .feedback-icon {
+            width: 24px;
+            height: 24px;
+            margin-left: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 50%;
+            font-size: 0.8rem;
+            opacity: 0; /* Hidden by default */
+        }
+
+        .feedback-icon.correct {
+            color: var(--success);
+            opacity: 1;
+        }
+        
+        .feedback-icon.wrong {
+            color: var(--error);
+            opacity: 1;
+        }
+
+        /* Footer / Controls */
+        .controls-bar {
+            background: #fff;
+            padding: 20px;
+            border-top: 1px solid #eee;
+            position: sticky;
+            bottom: 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .btn {
+            font-family: inherit;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px rgba(98, 0, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 171, 0, 0.3);
+            display: none; /* Hidden initially */
+        }
+        
+        .btn-print {
+            background: #607d8b;
+            color: white;
+            display: none;
+        }
+
+        /* Score Card Overlay */
+        .score-card {
+            background: var(--bg-paper);
+            padding: 20px;
+            margin: 0 40px 20px 40px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            text-align: center;
+            display: none;
+            animation: slideDown 0.5s ease;
+        }
+
+        .score-big {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary);
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .score-details {
+            font-size: 1.1rem;
+            color: #555;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .test-body {
+                grid-template-columns: 1fr; /* Stack on mobile */
+                padding: 20px;
+            }
+            .info-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .input-wrapper input {
+                width: 100%;
+            }
+            header {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .sheet-container {
+                border-radius: 0;
+            }
+            body {
+                padding: 0;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body { background: white; padding: 0; }
+            .sheet-container { box-shadow: none; border: none; max-width: 100%; }
+            .controls-bar { display: none !important; }
+            .score-card { border: 1px solid #000; }
+            .graded .should-be-correct { border-color: #000 !important; color: #000 !important; text-decoration: underline; }
+            .graded .is-correct input:checked + .bubble-label { background: #ddd !important; color: black !important; border-color: black; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sheet-container" id="main-sheet">
+        <header>
+            <h1>MET Listening & Reading</h1>
+            <h2>Grammar (51-70) & Reading (71-100) Answer Sheet</h2>
+        </header>
+
+        <div class="info-panel">
+            <div class="input-wrapper">
+                <label for="studentName">Full Name:</label>
+                <input type="text" id="studentName" placeholder="Print your name here">
+            </div>
+            <div class="input-wrapper">
+                <label for="testDate">Date:</label>
+                <input type="date" id="testDate">
+            </div>
+        </div>
+
+        <div id="scoreCard" class="score-card">
+            <div class="score-big" id="finalScore">0 / 50</div>
+            <div class="score-details" id="finalPercent">0%</div>
+            <div style="margin-top:10px; font-size: 0.9rem;">Scroll down to review correct answers.</div>
+        </div>
+
+        <form id="quizForm">
+            <div class="test-body">
+                <!-- Grammar Section -->
+                <div class="section-block">
+                    <div class="section-title">
+                        <span>GRAMMAR</span>
+                        <span style="font-size: 0.9rem; opacity: 0.7;">Q51 - Q70</span>
+                    </div>
+                    <div class="questions-list" id="col-grammar">
+                        <!-- JS renders 51-70 here -->
+                    </div>
+                </div>
+
+                <!-- Reading Section -->
+                <div class="section-block">
+                    <div class="section-title">
+                        <span>READING</span>
+                        <span style="font-size: 0.9rem; opacity: 0.7;">Q71 - Q100</span>
+                    </div>
+                    <div class="questions-list" id="col-reading">
+                        <!-- JS renders 71-100 here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-bar">
+                <button type="button" class="btn btn-primary" id="btnSubmit" onclick="gradeTest()">
+                    <span>✓</span> Submit & Grade
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnWord" onclick="downloadWord()">
+                    <span>📄</span> Download Report
+                </button>
+                <button type="button" class="btn btn-print" id="btnPrint" onclick="window.print()">
+                    <span>🖨️</span> Print / PDF
+                </button>
+                <button type="button" class="btn" style="background:#e0e0e0; color:#333;" onclick="resetTest()" id="btnReset" hidden>
+                    <span>↻</span> Reset
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const ANSWER_KEY = {
+            // Grammar
+            51:'B', 52:'A', 53:'B', 54:'A', 55:'C', 56:'B', 57:'B', 58:'C', 59:'A', 60:'A',
+            61:'C', 62:'D', 63:'C', 64:'D', 65:'C', 66:'A', 67:'B', 68:'C', 69:'A', 70:'B',
+            // Reading
+            71:'D', 72:'B', 73:'A', 74:'D', 75:'B', 76:'B', 77:'B', 78:'A', 79:'A', 80:'C',
+            81:'B', 82:'C', 83:'C', 84:'D', 85:'B', 86:'C', 87:'C', 88:'B', 89:'C', 90:'D',
+            91:'C', 92:'A', 93:'B', 94:'C', 95:'C', 96:'B', 97:'A', 98:'C', 99:'C', 100:'A'
+        };
+
+        let gradingData = []; // Store results for export
+
+        // --- Initialization ---
+        window.onload = function() {
+            document.getElementById('testDate').valueAsDate = new Date();
+            renderQuestions(51, 70, 'col-grammar');
+            renderQuestions(71, 100, 'col-reading');
+        };
+
+        function renderQuestions(start, end, containerId) {
+            const container = document.getElementById(containerId);
+            let html = '';
+            
+            for (let i = start; i <= end; i++) {
+                html += `
+                <div class="question-row" id="row-${i}">
+                    <div class="q-number">${i}.</div>
+                    <div class="bubble-group">
+                        ${renderOption(i, 'A')}
+                        ${renderOption(i, 'B')}
+                        ${renderOption(i, 'C')}
+                        ${renderOption(i, 'D')}
+                    </div>
+                    <div class="feedback-icon" id="feedback-${i}"></div>
+                </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function renderOption(qNum, val) {
+            return `
+                <div class="option-wrapper">
+                    <input type="radio" name="q${qNum}" id="q${qNum}-${val}" value="${val}">
+                    <label for="q${qNum}-${val}" class="bubble-label" id="lbl-${qNum}-${val}">${val}</label>
+                </div>
+            `;
+        }
+
+        // --- Grading Logic ---
+        function gradeTest() {
+            let score = 0;
+            let total = 50;
+            gradingData = [];
+
+            // Add 'graded' class to body to activate CSS grading styles
+            document.body.classList.add('graded');
+
+            for (let i = 51; i <= 100; i++) {
+                const row = document.getElementById(`row-${i}`);
+                const feedbackIcon = document.getElementById(`feedback-${i}`);
+                const correctVal = ANSWER_KEY[i];
+                
+                // Find selected input
+                const selectedInput = document.querySelector(`input[name="q${i}"]:checked`);
+                const userVal = selectedInput ? selectedInput.value : null;
+
+                let status = "unanswered";
+
+                // Reset specific classes
+                row.classList.remove('is-correct', 'is-wrong');
+                
+                // Logic
+                if (userVal === correctVal) {
+                    score++;
+                    status = "correct";
+                    row.classList.add('is-correct');
+                    feedbackIcon.innerHTML = "✓";
+                    feedbackIcon.className = "feedback-icon correct";
+                } else {
+                    status = "wrong";
+                    row.classList.add('is-wrong');
+                    feedbackIcon.innerHTML = "✗";
+                    feedbackIcon.className = "feedback-icon wrong";
+
+                    // Highlight what SHOULD have been correct
+                    const correctLabel = document.getElementById(`lbl-${i}-${correctVal}`);
+                    if (correctLabel) correctLabel.classList.add('should-be-correct');
+                }
+
+                // Disable inputs
+                const inputs = document.getElementsByName(`q${i}`);
+                inputs.forEach(inp => inp.disabled = true);
+
+                // Store for export
+                gradingData.push({
+                    q: i,
+                    user: userVal || "-",
+                    correct: correctVal,
+                    status: status
+                });
+            }
+
+            // Update Score Card
+            const scoreCard = document.getElementById('scoreCard');
+            const percent = Math.round((score / total) * 100);
+            document.getElementById('finalScore').innerText = `${score} / ${total}`;
+            document.getElementById('finalPercent').innerText = `${percent}% Score`;
+            
+            // Color code score
+            if(percent >= 80) document.getElementById('finalScore').style.color = "var(--success)";
+            else if(percent < 60) document.getElementById('finalScore').style.color = "var(--error)";
+
+            scoreCard.style.display = 'block';
+            scoreCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Toggle Buttons
+            document.getElementById('btnSubmit').style.display = 'none';
+            document.getElementById('btnWord').style.display = 'flex';
+            document.getElementById('btnPrint').style.display = 'flex';
+            document.getElementById('btnReset').hidden = false;
+            document.getElementById('btnReset').style.display = 'flex';
+        }
+
+        function resetTest() {
+            if(!confirm("Clear all answers and start over?")) return;
+            window.location.reload();
+        }
+
+        // --- Docx Generation ---
+        function downloadWord() {
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, AlignmentType, BorderStyle } = docx;
+            
+            const name = document.getElementById('studentName').value || "Student";
+            const date = document.getElementById('testDate').value || new Date().toLocaleDateString();
+            const scoreText = document.getElementById('finalScore').innerText;
+
+            // Define styles for table cells
+            const cellStyle = { padding: 100 }; // Twips
+            
+            // Build Table Rows
+            const tableRows = [
+                new TableRow({
+                    tableHeader: true,
+                    children: [
+                        new TableCell({ children: [new Paragraph({text: "Q#", bold: true})], width: { size: 10, type: WidthType.PERCENTAGE } }),
+                        new TableCell({ children: [new Paragraph({text: "Your Answer", bold: true})], width: { size: 30, type: WidthType.PERCENTAGE } }),
+                        new TableCell({ children: [new Paragraph({text: "Correct Key", bold: true})], width: { size: 30, type: WidthType.PERCENTAGE } }),
+                        new TableCell({ children: [new Paragraph({text: "Result", bold: true})], width: { size: 30, type: WidthType.PERCENTAGE } }),
+                    ]
+                })
+            ];
+
+            gradingData.forEach(item => {
+                const isCorrect = item.status === "correct";
+                const resultColor = isCorrect ? "008000" : "FF0000";
+                
+                tableRows.push(new TableRow({
+                    children: [
+                        new TableCell({ children: [new Paragraph(item.q.toString())] }),
+                        new TableCell({ children: [new Paragraph(item.user)] }),
+                        new TableCell({ children: [new Paragraph(item.correct)] }),
+                        new TableCell({ children: [new Paragraph({
+                            children: [new TextRun({ text: isCorrect ? "Correct" : "Incorrect", color: resultColor, bold: true })]
+                        })] })
+                    ]
+                }));
+            });
+
+            // Create Document
+            const doc = new Document({
+                sections: [{
+                    properties: {},
+                    children: [
+                        new Paragraph({
+                            text: "MET Grading Report",
+                            heading: HeadingLevel.HEADING_1,
+                            alignment: AlignmentType.CENTER,
+                            spacing: { after: 300 }
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: "Name: ", bold: true }),
+                                new TextRun(name + "\t\t"),
+                                new TextRun({ text: "Date: ", bold: true }),
+                                new TextRun(date)
+                            ],
+                            spacing: { after: 200 }
+                        }),
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: "Final Score: ", bold: true, size: 32 }), // 16pt
+                                new TextRun({ text: scoreText, bold: true, size: 32, color: "6200ea" })
+                            ],
+                            spacing: { after: 400 }
+                        }),
+                        new Table({
+                            rows: tableRows,
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                        })
+                    ]
+                }]
+            });
+
+            Packer.toBlob(doc).then(blob => {
+                saveAs(blob, `MET_Report_${name.replace(/ /g,"_")}.docx`);
+            });
+        }
+    </script>
+</body>
+</html>
